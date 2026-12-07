@@ -1,0 +1,11 @@
+Model Information:
+* title:	Harley-Davidson Custom Bobber - Free
+* source:	https://sketchfab.com/3d-models/harley-davidson-custom-bobber-free-32d55b3bf37648bbabb658fc1964c087
+* author:	Tulio Portela (https://sketchfab.com/TulioPortela)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Harley-Davidson Custom Bobber - Free" (https://sketchfab.com/3d-models/harley-davidson-custom-bobber-free-32d55b3bf37648bbabb658fc1964c087) by Tulio Portela (https://sketchfab.com/TulioPortela) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
