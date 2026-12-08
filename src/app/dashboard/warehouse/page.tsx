@@ -22,7 +22,9 @@ export default async function WarehousePage() {
 
   const supabase = await createClient();
 
-  const [partsRes, warrantiesRes] = await Promise.all([
+  const isOwner = staff.role === 'owner';
+
+  const [partsRes, warrantiesRes, costsRes, vendorsRes] = await Promise.all([
     supabase
       .from('inventory_parts')
       .select(
@@ -42,6 +44,20 @@ export default async function WarehousePage() {
       )
       .eq('garage_id', garage.id)
       .order('created_at', { ascending: false }),
+    // SECURITY: inventory_part_costs and vendors are queried ONLY for owner
+    isOwner
+      ? supabase
+          .from('inventory_part_costs')
+          .select('part_id, buying_price, vendor_id')
+          .eq('garage_id', garage.id)
+      : Promise.resolve({ data: null }),
+    isOwner
+      ? supabase
+          .from('vendors')
+          .select('id, garage_id, name, phone, type, pending_payable, created_at')
+          .eq('garage_id', garage.id)
+          .order('name', { ascending: true })
+      : Promise.resolve({ data: null }),
   ]);
 
   const baseParts: WarehousePartBilling[] = (partsRes.data ?? []).map((p) => ({
@@ -79,19 +95,7 @@ export default async function WarehousePage() {
   });
 
   // SECURITY: inventory_part_costs and vendors are queried ONLY for owner
-  if (staff.role === 'owner') {
-    const [costsRes, vendorsRes] = await Promise.all([
-      supabase
-        .from('inventory_part_costs')
-        .select('part_id, buying_price, vendor_id')
-        .eq('garage_id', garage.id),
-      supabase
-        .from('vendors')
-        .select('id, garage_id, name, phone, type, pending_payable, created_at')
-        .eq('garage_id', garage.id)
-        .order('name', { ascending: true }),
-    ]);
-
+  if (isOwner) {
     const vendors: VendorRecord[] = (vendorsRes.data ?? []).map((v) => ({
       id: v.id,
       garage_id: v.garage_id,

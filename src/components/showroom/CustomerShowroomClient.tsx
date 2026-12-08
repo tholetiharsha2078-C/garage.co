@@ -292,13 +292,25 @@ export function CustomerShowroomClient({
     void loadPortal();
   }, [authenticated, loadPortal]);
 
-  // Live 15-second telemetry polling while logged into the showroom
+  // Silent 15-second telemetry polling (while visible) + refresh on focus/visibility
   useEffect(() => {
     if (!authenticated) return;
-    const timer = window.setInterval(() => {
-      void loadPortal();
-    }, 15000);
-    return () => window.clearInterval(timer);
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void loadPortal();
+      }
+    };
+
+    const timer = window.setInterval(refreshIfVisible, 15000);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
   }, [authenticated, loadPortal]);
 
   useEffect(() => {

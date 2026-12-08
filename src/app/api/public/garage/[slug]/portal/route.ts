@@ -5,6 +5,9 @@ import {
   readCustomerSessionFromRequest,
 } from '@/lib/customer-session';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
@@ -167,15 +170,22 @@ export async function GET(
     vendor_name: null,
   }));
 
-  return NextResponse.json({
-    garage,
-    customer,
-    vehicles: vehicleList,
-    jobCards,
-    jobItems: jobItemsRes.data ?? [],
-    invoices: invoicesRaw,
-    invoiceItems: invoiceItemsRes.data ?? [],
-    warranties,
-    appointments: appointmentsRes.data ?? [],
-  });
+  return NextResponse.json(
+    {
+      garage,
+      customer,
+      vehicles: vehicleList,
+      jobCards,
+      jobItems: jobItemsRes.data ?? [],
+      invoices: invoicesRaw,
+      invoiceItems: invoiceItemsRes.data ?? [],
+      warranties,
+      appointments: appointmentsRes.data ?? [],
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+      },
+    }
+  );
 }

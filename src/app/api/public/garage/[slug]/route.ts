@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { readCustomerSessionFromRequest } from '@/lib/customer-session';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
@@ -34,8 +37,15 @@ export async function GET(
 
   const session = readCustomerSessionFromRequest(request, garage.id);
 
-  return NextResponse.json({
-    garage,
-    authenticated: Boolean(session),
-  });
+  return NextResponse.json(
+    {
+      garage,
+      authenticated: Boolean(session),
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+      },
+    }
+  );
 }

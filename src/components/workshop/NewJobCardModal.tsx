@@ -25,6 +25,7 @@ import {
   validateMediaFile,
 } from '@/lib/workshop';
 import { useSpeechDictation } from '@/components/workshop/use-speech-dictation';
+import { buildPhoneMatchVariants, normalizePhone10 } from '@/lib/phone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SheetModal } from '@/components/ui/dialog';
@@ -256,22 +257,47 @@ export function NewJobCardModal({
     try {
       const supabase = createClient();
 
-      // 1. Upsert customer by (garage_id, phone)
-      const { data: customerRow, error: customerError } = await supabase
-        .from('customers')
-        .upsert(
-          {
+      // 1. Match existing customer by normalized phone variants before inserting
+      const normalizedPhone = normalizePhone10(cleanPhone);
+      const phoneVariants = buildPhoneMatchVariants(cleanPhone);
+
+      const { data: existingCustomer, error: customerLookupError } =
+        await supabase
+          .from('customers')
+          .select('id')
+          .eq('garage_id', garageId)
+          .in('phone', phoneVariants)
+          .limit(1)
+          .maybeSingle();
+
+      if (customerLookupError) {
+        throw new Error(customerLookupError.message);
+      }
+
+      let customerId = existingCustomer?.id;
+      if (customerId) {
+        await supabase
+          .from('customers')
+          .update({ name: cleanName })
+          .eq('id', customerId)
+          .eq('garage_id', garageId);
+      } else {
+        const { data: insertedCustomer, error: customerError } = await supabase
+          .from('customers')
+          .insert({
             garage_id: garageId,
             name: cleanName,
-            phone: cleanPhone,
-          },
-          { onConflict: 'garage_id,phone' }
-        )
-        .select('id')
-        .single();
+            phone: normalizedPhone,
+          })
+          .select('id')
+          .single();
 
-      if (customerError || !customerRow) {
-        throw new Error(customerError?.message ?? 'Failed to save customer.');
+        if (customerError || !insertedCustomer) {
+          throw new Error(
+            customerError?.message ?? 'Failed to save customer.'
+          );
+        }
+        customerId = insertedCustomer.id;
       }
 
       // 2. Upsert vehicle by (garage_id, reg_number)
@@ -280,7 +306,7 @@ export function NewJobCardModal({
         .upsert(
           {
             garage_id: garageId,
-            customer_id: customerRow.id,
+            customer_id: customerId,
             reg_number: cleanReg,
             type: vehicleType,
             brand_model: cleanBrand,

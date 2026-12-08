@@ -4,10 +4,10 @@ import { createAdminClient } from '@/utils/supabase/admin';
 import {
   PRESET_3D_MODELS,
   inferPresetModelFromVehicle,
-  normalizeIndianPhoneDigits,
   normalizeVehicleReg,
   setCustomerSessionCookie,
 } from '@/lib/customer-session';
+import { buildPhoneMatchVariants, normalizePhone10 } from '@/lib/phone';
 
 const loginSchema = z.object({
   mode: z.literal('login').optional(),
@@ -64,7 +64,8 @@ export async function POST(
     );
   }
 
-  const inputPhone = normalizeIndianPhoneDigits(parsed.data.phone);
+  const inputPhone = normalizePhone10(parsed.data.phone);
+  const phoneVariants = buildPhoneMatchVariants(parsed.data.phone);
   const inputReg = normalizeVehicleReg(parsed.data.reg_number);
 
   if (inputPhone.length < 10 || inputReg.length < 4) {
@@ -85,11 +86,13 @@ export async function POST(
     return NextResponse.json({ error: 'Garage not found.' }, { status: 404 });
   }
 
-  // Find matching customers within this garage using normalized last-10-digits
+  // Find matching customer within this garage using phone variants
   const { data: customersList, error: custErr } = await admin
     .from('customers')
     .select('id, name, phone')
-    .eq('garage_id', garage.id);
+    .eq('garage_id', garage.id)
+    .in('phone', phoneVariants)
+    .limit(1);
 
   if (custErr) {
     console.error('[public/login] Customer lookup failed:', custErr.message);
@@ -99,9 +102,7 @@ export async function POST(
     );
   }
 
-  const matchedCustomer = (customersList ?? []).find(
-    (c) => normalizeIndianPhoneDigits(c.phone) === inputPhone
-  );
+  const matchedCustomer = customersList?.[0];
 
   // Branch A: Existing customer login
   if (parsed.data.mode !== 'register') {

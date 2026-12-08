@@ -153,7 +153,7 @@ export default function ShowroomCanvas({
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ position: CAMERA_PRESETS.hero.position, fov: 38, near: 0.1, far: 90 }}
       gl={{
         antialias: true,
@@ -255,8 +255,8 @@ export default function ShowroomCanvas({
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[20, 72]} />
         <MeshReflectorMaterial
-          blur={[300, 100]}
-          resolution={1024}
+          blur={[200, 80]}
+          resolution={512}
           mixBlur={0.8}
           mixStrength={45}
           roughness={0.22}
@@ -293,7 +293,7 @@ export default function ShowroomCanvas({
 
       <CameraRigController cameraPreset={cameraPreset} autoRotate={autoRotate} />
 
-      <EffectComposer multisampling={4}>
+      <EffectComposer multisampling={0}>
         <Bloom
           mipmapBlur
           luminanceThreshold={1.0}

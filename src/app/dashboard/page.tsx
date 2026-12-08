@@ -30,6 +30,7 @@ export default async function DashboardHomePage() {
     partsRes,
     duesRes,
     allDueReminders,
+    ownerProfitRes,
   ] = await Promise.all([
     supabase
       .from('job_cards')
@@ -83,6 +84,9 @@ export default async function DashboardHomePage() {
       .order('pending_dues', { ascending: false })
       .limit(25),
     fetchGarageDueReminders(supabase, garage),
+    staff.role === 'owner'
+      ? supabase.rpc('get_owner_today_profit')
+      : Promise.resolve({ data: undefined }),
   ]);
 
   const invoiceCollection = (todaysInvoicesRes.data ?? []).reduce(
@@ -140,11 +144,8 @@ export default async function DashboardHomePage() {
 
   // SECURITY: get_owner_today_profit(), inventory_part_costs, and invoice_item_costs
   // are NEVER queried or rendered for billing or mechanic roles.
-  let todaysRealProfit: number | undefined;
-  if (staff.role === 'owner') {
-    const { data: profitData } = await supabase.rpc('get_owner_today_profit');
-    todaysRealProfit = Number(profitData ?? 0);
-  }
+  const todaysRealProfit =
+    staff.role === 'owner' ? Number(ownerProfitRes.data ?? 0) : undefined;
 
   return (
     <HomeActionCenter
