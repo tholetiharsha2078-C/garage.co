@@ -29,7 +29,6 @@ import { getServicePresetsForType } from '@/lib/service-presets';
 import { buildPhoneMatchVariants, normalizePhone10 } from '@/lib/phone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SheetModal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -124,8 +123,25 @@ export function NewJobCardModal({
   React.useEffect(() => {
     if (!open) {
       stopListening();
+      return;
     }
-  }, [open, stopListening]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        stopListening();
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, submitting, stopListening, onOpenChange]);
+
+  const handleClose = () => {
+    if (submitting) return;
+    stopListening();
+    onOpenChange(false);
+  };
 
   // Debounced (300ms) registration number lookup
   React.useEffect(() => {
@@ -384,21 +400,53 @@ export function NewJobCardModal({
     }
   };
 
+  if (!open) return null;
+
   return (
-    <SheetModal
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !submitting) {
-          stopListening();
-        }
-        onOpenChange(next);
-      }}
-      title={t.newJobCardTitle}
-      subtitle={t.newJobCardSubtitle}
-      position="bottom"
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-job-modal-title"
+      onClick={handleClose}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {errorMsg && (
+      <div
+        className="w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Non-scrolling Header */}
+        <div className="shrink-0 border-b border-border px-5 py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2
+              id="new-job-modal-title"
+              className="text-lg font-bold tracking-tight text-foreground"
+            >
+              {t.newJobCardTitle}
+            </h2>
+            {t.newJobCardSubtitle && (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t.newJobCardSubtitle}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={submitting}
+            aria-label="Close"
+            className="rounded-xl p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-50"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Flex Form with Scrollable Body + Pinned Footer */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
+        >
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+            {errorMsg && (
           <div
             role="alert"
             className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
@@ -752,22 +800,31 @@ export function NewJobCardModal({
           )}
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          disabled={submitting}
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t.creatingJobCard}</span>
-            </>
-          ) : (
-            <span>{t.createJobCardButton}</span>
-          )}
-        </Button>
-      </form>
-    </SheetModal>
+          </div>
+
+          {/* Non-scrolling Pinned Footer */}
+          <div className="shrink-0 border-t border-border bg-card px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex items-center justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              disabled={submitting}
+            >
+              {t.cancel}
+            </Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{t.creatingJobCard}</span>
+                </>
+              ) : (
+                <span>{t.createJobCardButton}</span>
+              )}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
