@@ -54,6 +54,14 @@ export async function proxy(request: NextRequest) {
   const isMechanicRoute = pathname.startsWith('/mechanic');
   const isOnboardingRoute = pathname.startsWith('/onboarding');
   const isAuthRoute = pathname === '/login' || pathname === '/signup';
+  const isPasswordRecoveryRoute =
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/auth/callback');
+
+  if (isPasswordRecoveryRoute) {
+    return supabaseResponse;
+  }
 
   // 1. Unauthenticated users visiting protected or onboarding routes -> /login
   if (!user && (isDashboardRoute || isMechanicRoute || isOnboardingRoute)) {
@@ -130,10 +138,12 @@ export async function proxy(request: NextRequest) {
       return redirectWithCookies(dashboardUrl, supabaseResponse);
     }
 
-    // Role guard: billing cannot access owner-only settings, commissions, or activity logs
+    // Role guard: billing cannot access owner-only collections, settings, commissions, or activity logs
     if (
       staff.role === 'billing' &&
-      (pathname === '/dashboard/settings' ||
+      (pathname === '/dashboard/collections' ||
+        pathname.startsWith('/dashboard/collections/') ||
+        pathname === '/dashboard/settings' ||
         pathname.startsWith('/dashboard/settings/') ||
         pathname === '/dashboard/tools/commissions' ||
         pathname.startsWith('/dashboard/tools/commissions/') ||

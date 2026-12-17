@@ -25,6 +25,7 @@ import {
   validateMediaFile,
 } from '@/lib/workshop';
 import { useSpeechDictation } from '@/components/workshop/use-speech-dictation';
+import { getServicePresetsForType } from '@/lib/service-presets';
 import { buildPhoneMatchVariants, normalizePhone10 } from '@/lib/phone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,8 @@ export function NewJobCardModal({
   const [vehicleType, setVehicleType] = React.useState<VehicleType>('2W');
   const [brandModel, setBrandModel] = React.useState('');
   const [odometer, setOdometer] = React.useState('');
+  const [servicePreset, setServicePreset] = React.useState('');
+  const [estimatedMins, setEstimatedMins] = React.useState('60');
   const [complaints, setComplaints] = React.useState('');
   const [assignedMechanicId, setAssignedMechanicId] = React.useState('');
   const [docsOpen, setDocsOpen] = React.useState(false);
@@ -106,6 +109,8 @@ export function NewJobCardModal({
     setVehicleType('2W');
     setBrandModel('');
     setOdometer('');
+    setServicePreset('');
+    setEstimatedMins('60');
     setComplaints('');
     setAssignedMechanicId('');
     setDocsOpen(false);
@@ -324,6 +329,12 @@ export function NewJobCardModal({
       }
 
       // 3. Insert job_card
+      const parsedMins = estimatedMins.trim()
+        ? Number.parseInt(estimatedMins, 10)
+        : 60;
+      const safeEstMins =
+        !Number.isNaN(parsedMins) && parsedMins > 0 ? parsedMins : 60;
+
       const { data: jobCardRow, error: jobError } = await supabase
         .from('job_cards')
         .insert({
@@ -332,6 +343,8 @@ export function NewJobCardModal({
           assigned_mechanic_id: assignedMechanicId || null,
           status: 'checked_in',
           odometer_reading: parsedOdo,
+          service_preset: servicePreset.trim() || null,
+          estimated_duration_mins: safeEstMins,
           customer_complaints: complaints.trim() || null,
           intake_media_urls: [],
         })
@@ -532,6 +545,52 @@ export function NewJobCardModal({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Service Preset & Est. Time */}
+        <div className="space-y-2 rounded-2xl border border-border bg-muted/30 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label className="text-xs font-bold">{t.servicePresetLabel}</Label>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground">
+                {t.estDurationMinsLabel}:
+              </span>
+              <Input
+                type="number"
+                min={10}
+                max={1440}
+                value={estimatedMins}
+                onChange={(e) => setEstimatedMins(e.target.value)}
+                className="h-8 w-20 text-center font-mono text-xs"
+              />
+              <span className="text-[11px] text-muted-foreground">min</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {getServicePresetsForType(vehicleType).map((preset) => {
+              const selected = servicePreset === preset.label;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setServicePreset(selected ? '' : preset.label);
+                    if (!selected) {
+                      setEstimatedMins(String(preset.mins));
+                    }
+                  }}
+                  className={cn(
+                    'rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                    selected
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {preset.label} ({preset.mins}m)
+                </button>
+              );
+            })}
           </div>
         </div>
 

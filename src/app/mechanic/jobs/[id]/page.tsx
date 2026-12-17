@@ -38,6 +38,7 @@ export default async function MechanicJobDetailPage({
       .select(
         `
         id, status, odometer_reading, customer_complaints, intake_media_urls, mechanic_notes, created_at,
+        service_preset, estimated_duration_mins, work_started_at, estimated_completion_at, is_delayed,
         vehicle:vehicles(id, reg_number, type, brand_model)
       `
       )
@@ -71,6 +72,11 @@ export default async function MechanicJobDetailPage({
     intake_media_urls: row.intake_media_urls ?? [],
     mechanic_notes: row.mechanic_notes,
     created_at: row.created_at,
+    service_preset: row.service_preset,
+    estimated_duration_mins: row.estimated_duration_mins,
+    work_started_at: row.work_started_at,
+    estimated_completion_at: row.estimated_completion_at,
+    is_delayed: Boolean(row.is_delayed),
     vehicle: v
       ? {
           id: v.id,

@@ -38,6 +38,7 @@ export default async function JobDetailPage({
           `
           id, garage_id, vehicle_id, assigned_mechanic_id, status, odometer_reading,
           customer_complaints, intake_media_urls, mechanic_notes, completed_at, created_at,
+          service_preset, estimated_duration_mins, work_started_at, estimated_completion_at, is_delayed, delay_notified_at,
           vehicle:vehicles(
             id, reg_number, type, brand_model, insurance_expiry, puc_expiry,
             customer:customers(id, name, phone)
@@ -101,6 +102,12 @@ export default async function JobDetailPage({
     mechanic_notes: row.mechanic_notes,
     completed_at: row.completed_at,
     created_at: row.created_at,
+    service_preset: row.service_preset,
+    estimated_duration_mins: row.estimated_duration_mins,
+    work_started_at: row.work_started_at,
+    estimated_completion_at: row.estimated_completion_at,
+    is_delayed: Boolean(row.is_delayed),
+    delay_notified_at: row.delay_notified_at,
     vehicle: v
       ? {
           id: v.id,

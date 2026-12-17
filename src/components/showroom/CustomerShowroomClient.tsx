@@ -1,8 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  AlertTriangle,
+  Bell,
+  BellRing,
   CalendarPlus,
   Camera,
   Check,
@@ -28,6 +38,10 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { downloadInvoicePdf } from '@/lib/pdf-invoice';
+import {
+  formatCountdownRemaining,
+  formatIstTime,
+} from '@/lib/service-presets';
 import type {
   Garage,
   InvoiceItemRecord,
@@ -81,6 +95,11 @@ interface PortalJobCard {
   mechanic_notes: string | null;
   completed_at: string | null;
   created_at: string;
+  service_preset?: string | null;
+  estimated_duration_mins?: number | null;
+  work_started_at?: string | null;
+  estimated_completion_at?: string | null;
+  is_delayed?: boolean;
   mechanic_name: string | null;
 }
 
@@ -200,6 +219,20 @@ function getStageIndex(status: JobStatus): number {
   return idx >= 0 ? idx : 0;
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ?? '';
+
 function formatInr(val: number): string {
   return `₹${Number(val || 0).toLocaleString('en-IN', {
     minimumFractionDigits: 0,
@@ -258,6 +291,23 @@ export function CustomerShowroomClient({
   const [todayIst] = useState(() =>
     new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
   );
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [subscribingPush, setSubscribingPush] = useState(false);
+  const lastJobStatesRef = useRef<
+    Map<string, { status: JobStatus; isDelayed: boolean }>
+  >(new Map());
+
+  const canUsePush = useSyncExternalStore(
+    () => () => {},
+    () =>
+      Boolean(VAPID_PUBLIC_KEY) &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window,
+    () => false
+  );
 
   const loadPortal = useCallback(async () => {
     try {
@@ -276,6 +326,38 @@ export function CustomerShowroomClient({
         return;
       }
       const data = (await res.json()) as PortalPayload;
+
+      // Detect status/delay transitions during silent polling without extra useEffect setState
+      if (lastJobStatesRef.current.size > 0) {
+        for (const job of data.jobCards) {
+          const prev = lastJobStatesRef.current.get(job.id);
+          const currDelayed = Boolean(job.is_delayed);
+          if (prev) {
+            if (prev.status !== job.status) {
+              if (job.status === 'in_progress') {
+                setToastMsg('Live Update: Technician started work on your vehicle!');
+              } else if (job.status === 'ready') {
+                setToastMsg('Live Update: Work completed — Ready for Pickup!');
+              } else if (job.status === 'quality_check') {
+                setToastMsg('Live Update: Your vehicle is now in Quality Check.');
+              }
+            } else if (!prev.isDelayed && currDelayed) {
+              setToastMsg(
+                'Schedule Update: Your workshop has updated the estimated ready time.'
+              );
+            }
+          }
+        }
+      }
+      const nextMap = new Map<string, { status: JobStatus; isDelayed: boolean }>();
+      for (const job of data.jobCards) {
+        nextMap.set(job.id, {
+          status: job.status,
+          isDelayed: Boolean(job.is_delayed),
+        });
+      }
+      lastJobStatesRef.current = nextMap;
+
       setPortal(data);
       setAuthenticated(true);
       setSelectedVehicleId((prev) => {
@@ -354,6 +436,59 @@ export function CustomerShowroomClient({
     () => vehicleJobs.find((j) => j.status !== 'delivered') ?? null,
     [vehicleJobs]
   );
+
+  // 1-second live countdown tick while work is in progress
+  useEffect(() => {
+    if (!authenticated || activeJob?.status !== 'in_progress') return;
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [authenticated, activeJob?.status]);
+
+  const handleEnableLiveAlerts = async () => {
+    if (!canUsePush || subscribingPush || !VAPID_PUBLIC_KEY) return;
+    setSubscribingPush(true);
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setToastMsg('Notifications blocked in browser settings.');
+        return;
+      }
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+      }
+      const subJson = sub.toJSON();
+      const res = await fetch(
+        `/api/public/garage/${encodeURIComponent(initialGarage.slug)}/push-subscribe`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: subJson.keys?.p256dh ?? '',
+              auth: subJson.keys?.auth ?? '',
+            },
+          }),
+        }
+      );
+      if (res.ok) {
+        setPushSubscribed(true);
+        setToastMsg('Live Push Alerts enabled for your vehicle updates!');
+      }
+    } catch {
+      setToastMsg('Could not enable browser push alerts.');
+    } finally {
+      setSubscribingPush(false);
+    }
+  };
 
   const lastCompletedJob = useMemo(
     () => vehicleJobs.find((j) => j.status === 'delivered') ?? null,
@@ -630,6 +765,30 @@ export function CustomerShowroomClient({
 
             {authenticated && portal && (
               <>
+                {canUsePush && (
+                  <button
+                    type="button"
+                    disabled={subscribingPush || pushSubscribed}
+                    onClick={() => void handleEnableLiveAlerts()}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      pushSubscribed
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                        : 'border-[#00e5ff]/40 bg-[#00e5ff]/10 text-[#00e5ff] hover:bg-[#00e5ff]/20'
+                    }`}
+                  >
+                    {subscribingPush ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : pushSubscribed ? (
+                      <BellRing className="h-3.5 w-3.5" />
+                    ) : (
+                      <Bell className="h-3.5 w-3.5" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {pushSubscribed ? t.alertsEnabledLabel : t.enableLiveAlertsBtn}
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setBookingOpen(true)}
@@ -1287,6 +1446,90 @@ export function CustomerShowroomClient({
                           })}
                         </div>
                       </div>
+
+                      {/* Live Work Countdown / Delay Notice / Ready Banner */}
+                      {activeJob.status === 'ready' ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/45 bg-emerald-500/15 px-4 py-3.5 shadow-[0_0_25px_rgba(16,185,129,0.2)]">
+                          <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                            <div>
+                              <p className="text-sm font-black uppercase tracking-wide text-emerald-300">
+                                {t.workCompletedBanner}
+                              </p>
+                              {activeJob.service_preset && (
+                                <p className="text-xs text-emerald-200/80">
+                                  {activeJob.service_preset}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ) : activeJob.status === 'in_progress' ? (
+                        (() => {
+                          const countdown = formatCountdownRemaining(
+                            activeJob.estimated_completion_at,
+                            nowMs
+                          );
+                          const isOverdueOrDelayed =
+                            Boolean(activeJob.is_delayed) || countdown.overdue;
+
+                          if (isOverdueOrDelayed) {
+                            return (
+                              <div className="rounded-2xl border border-amber-500/45 bg-amber-500/10 p-4">
+                                <div className="flex items-start gap-3">
+                                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                                  <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-sm font-bold text-amber-300">
+                                        {t.runningBehindLabel}
+                                      </p>
+                                      {activeJob.service_preset && (
+                                        <span className="rounded border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">
+                                          {activeJob.service_preset}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs leading-relaxed text-amber-100/85">
+                                      {t.customerDelayMessage}
+                                    </p>
+                                    {activeJob.estimated_completion_at &&
+                                      !countdown.overdue && (
+                                        <p className="pt-1 font-mono text-xs font-bold text-amber-300">
+                                          {t.delayedEtaTarget} ~
+                                          {formatIstTime(
+                                            activeJob.estimated_completion_at
+                                          )}{' '}
+                                          IST
+                                        </p>
+                                      )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#00e5ff]/35 bg-[#00e5ff]/10 px-4 py-3.5">
+                              <div className="flex items-center gap-3">
+                                <Clock className="h-5 w-5 shrink-0 text-[#00e5ff]" />
+                                <div>
+                                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00e5ff]">
+                                    {activeJob.service_preset ||
+                                      t.liveWorkTimerLabel}
+                                  </p>
+                                  <p className="font-mono text-base font-black tabular-nums text-white sm:text-lg">
+                                    {activeJob.estimated_completion_at
+                                      ? `${t.estReadyIn} ${countdown.label} • ~${formatIstTime(
+                                          activeJob.estimated_completion_at
+                                        )} IST`
+                                      : 'Technician actively working on your vehicle'}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()
+                      ) : null}
 
                       {/* Complaints & Mechanic Notes */}
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

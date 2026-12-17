@@ -85,7 +85,7 @@ export async function GET(
     admin
       .from('job_cards')
       .select(
-        'id, vehicle_id, status, odometer_reading, customer_complaints, intake_media_urls, mechanic_notes, completed_at, created_at, mechanic:staff_users(name)'
+        'id, vehicle_id, status, odometer_reading, customer_complaints, intake_media_urls, mechanic_notes, completed_at, created_at, service_preset, estimated_duration_mins, work_started_at, estimated_completion_at, is_delayed, mechanic:staff_users(name)'
       )
       .eq('garage_id', garage.id)
       .in('vehicle_id', vehicleIds)
@@ -160,6 +160,11 @@ export async function GET(
       mechanic_notes: j.mechanic_notes,
       completed_at: j.completed_at,
       created_at: j.created_at,
+      service_preset: j.service_preset ?? null,
+      estimated_duration_mins: j.estimated_duration_mins ?? null,
+      work_started_at: j.work_started_at ?? null,
+      estimated_completion_at: j.estimated_completion_at ?? null,
+      is_delayed: Boolean(j.is_delayed),
       mechanic_name: mech?.name ?? null,
     };
   });

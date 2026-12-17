@@ -371,6 +371,53 @@ export interface TranslationDictionary {
   confirmBookingOwnerBtn: string;
   convertToJobCardBtn: string;
   noBookingsYet: string;
+
+  // v2.1: Collections & Profit, Password Recovery, Job Timer & Live Alerts
+  navCollections: string;
+  collectionsTitle: string;
+  collectionsSubtitle: string;
+  filterToday: string;
+  filterThisWeek: string;
+  filterThisMonth: string;
+  filterCustomRange: string;
+  totalCollectionLabel: string;
+  totalExpensesLabel: string;
+  netRealProfitLabel: string;
+  pendingCustomerKhataLabel: string;
+  pendingVendorKhataLabel: string;
+  revenueExclGstLabel: string;
+  unifiedLedgerTitle: string;
+  ledgerAll: string;
+  ledgerMoneyIn: string;
+  ledgerMoneyOut: string;
+  exportCsvBtn: string;
+  forgotPasswordLink: string;
+  forgotPasswordTitle: string;
+  forgotPasswordSubtitle: string;
+  sendResetLinkBtn: string;
+  sendingResetLink: string;
+  resetEmailSentTitle: string;
+  resetEmailSentDesc: string;
+  resetPasswordTitle: string;
+  resetPasswordSubtitle: string;
+  newPasswordLabel: string;
+  updatePasswordBtn: string;
+  passwordUpdatedMsg: string;
+  resetLinkExpiredTitle: string;
+  resetLinkExpiredDesc: string;
+  requestNewResetLink: string;
+  servicePresetLabel: string;
+  estDurationMinsLabel: string;
+  liveWorkTimerLabel: string;
+  runningBehindLabel: string;
+  estReadyIn: string;
+  delayedEtaTarget: string;
+  extendEta30Btn: string;
+  workCompletedBanner: string;
+  notifyCustomerWaBtn: string;
+  customerDelayMessage: string;
+  enableLiveAlertsBtn: string;
+  alertsEnabledLabel: string;
 }
 
 const dictionaries: Record<LanguageCode, TranslationDictionary> = {
@@ -736,6 +783,55 @@ const dictionaries: Record<LanguageCode, TranslationDictionary> = {
     confirmBookingOwnerBtn: 'Confirm Slot',
     convertToJobCardBtn: 'Convert to Job Card',
     noBookingsYet: 'No pending or confirmed online bookings yet.',
+    navCollections: 'Collections',
+    collectionsTitle: 'Collections & Profit',
+    collectionsSubtitle:
+      'Complete cashflow ledger, direct expenses, and net real profit (IST)',
+    filterToday: 'Today',
+    filterThisWeek: 'This Week',
+    filterThisMonth: 'This Month',
+    filterCustomRange: 'Custom Date Range',
+    totalCollectionLabel: 'Total Collection',
+    totalExpensesLabel: 'Total Expenses',
+    netRealProfitLabel: 'Net Real Profit',
+    pendingCustomerKhataLabel: 'Pending Customer Khata',
+    pendingVendorKhataLabel: 'Pending Vendor Khata',
+    revenueExclGstLabel: 'Revenue (Excl. GST)',
+    unifiedLedgerTitle: 'Unified Money Ledger',
+    ledgerAll: 'All',
+    ledgerMoneyIn: 'Money In',
+    ledgerMoneyOut: 'Money Out',
+    exportCsvBtn: 'Export CSV',
+    forgotPasswordLink: 'Forgot Password?',
+    forgotPasswordTitle: 'Reset Your Password',
+    forgotPasswordSubtitle:
+      'Enter your staff or owner email and we will send a secure reset link.',
+    sendResetLinkBtn: 'Send Reset Link',
+    sendingResetLink: 'Sending reset link...',
+    resetEmailSentTitle: 'Check your email',
+    resetEmailSentDesc: 'We sent a password reset link to',
+    resetPasswordTitle: 'Choose New Password',
+    resetPasswordSubtitle: 'Enter a strong new password (at least 6 characters).',
+    newPasswordLabel: 'New Password',
+    updatePasswordBtn: 'Update Password',
+    passwordUpdatedMsg: 'Password updated! Redirecting to your garage...',
+    resetLinkExpiredTitle: 'Reset link expired or invalid',
+    resetLinkExpiredDesc:
+      'Your password reset link has expired or was already used. Request a fresh link below.',
+    requestNewResetLink: 'Request New Reset Link',
+    servicePresetLabel: 'Service Preset & Est. Time',
+    estDurationMinsLabel: 'Est. Time',
+    liveWorkTimerLabel: 'Live Work Timer',
+    runningBehindLabel: 'Behind Schedule',
+    estReadyIn: 'Est. Ready in',
+    delayedEtaTarget: 'Updated ETA:',
+    extendEta30Btn: '+30m / Mark Delayed',
+    workCompletedBanner: 'Work Completed — Ready for Pickup!',
+    notifyCustomerWaBtn: 'Notify Customer on WhatsApp',
+    customerDelayMessage:
+      'Running slightly behind schedule due to an unforeseen workshop situation. Our technician is actively working on your vehicle — you will be updated the moment it is completed.',
+    enableLiveAlertsBtn: 'Enable Live Alerts 🔔',
+    alertsEnabledLabel: 'Live Alerts Active',
   },
   hi: {
     appName: 'Garage.co',
@@ -1099,6 +1195,54 @@ const dictionaries: Record<LanguageCode, TranslationDictionary> = {
     confirmBookingOwnerBtn: 'कन्फर्म करें',
     convertToJobCardBtn: 'जॉब कार्ड बनाएं',
     noBookingsYet: 'अभी कोई पेंडिंग या कन्फर्म ऑनलाइन बुकिंग नहीं है।',
+    navCollections: 'कलेक्शन',
+    collectionsTitle: 'कलेक्शन और मुनाफा',
+    collectionsSubtitle: 'कैशफ़्लो लेजर, खर्च और शुद्ध लाभ (IST)',
+    filterToday: 'आज',
+    filterThisWeek: 'इस सप्ताह',
+    filterThisMonth: 'इस महीने',
+    filterCustomRange: 'कस्टम तारीख',
+    totalCollectionLabel: 'कुल कलेक्शन',
+    totalExpensesLabel: 'कुल खर्च',
+    netRealProfitLabel: 'शुद्ध मुनाफा',
+    pendingCustomerKhataLabel: 'बकाया ग्राहक खाता',
+    pendingVendorKhataLabel: 'बकाया वेंडर खाता',
+    revenueExclGstLabel: 'कुल आय (बिना GST)',
+    unifiedLedgerTitle: 'मनी लेजर',
+    ledgerAll: 'सभी',
+    ledgerMoneyIn: 'आवक (In)',
+    ledgerMoneyOut: 'खर्च (Out)',
+    exportCsvBtn: 'CSV एक्सपोर्ट',
+    forgotPasswordLink: 'पासवर्ड भूल गए?',
+    forgotPasswordTitle: 'पासवर्ड रीसेट करें',
+    forgotPasswordSubtitle:
+      'अपना ईमेल दर्ज करें, हम आपको सुरक्षित रीसेट लिंक भेजेंगे।',
+    sendResetLinkBtn: 'रीसेट लिंक भेजें',
+    sendingResetLink: 'लिंक भेजा जा रहा है...',
+    resetEmailSentTitle: 'अपना ईमेल जांचें',
+    resetEmailSentDesc: 'हमने पासवर्ड रीसेट लिंक भेजा है:',
+    resetPasswordTitle: 'नया पासवर्ड सेट करें',
+    resetPasswordSubtitle: 'कम से कम 6 अक्षरों का नया पासवर्ड दर्ज करें।',
+    newPasswordLabel: 'नया पासवर्ड',
+    updatePasswordBtn: 'पासवर्ड अपडेट करें',
+    passwordUpdatedMsg: 'पासवर्ड अपडेट हो गया! डैशबोर्ड खुल रहा है...',
+    resetLinkExpiredTitle: 'रीसेट लिंक अमान्य या समाप्त हो गया',
+    resetLinkExpiredDesc:
+      'यह रीसेट लिंक समाप्त हो चुका है। कृपया नया लिंक मांगें।',
+    requestNewResetLink: 'नया रीसेट लिंक मांगें',
+    servicePresetLabel: 'सर्विस प्रीसेट व अनुमानित समय',
+    estDurationMinsLabel: 'अनुमानित समय',
+    liveWorkTimerLabel: 'लाइव काम टाइमर',
+    runningBehindLabel: 'निर्धारित समय से देरी',
+    estReadyIn: 'तैयार होने का समय',
+    delayedEtaTarget: 'नया समय:',
+    extendEta30Btn: '+30m / देरी दर्ज करें',
+    workCompletedBanner: 'काम पूरा हुआ — गाड़ी पिकअप के लिए तैयार है!',
+    notifyCustomerWaBtn: 'WhatsApp पर अपडेट भेजें',
+    customerDelayMessage:
+      'वर्कशॉप में अप्रत्याशित परिस्थिति के कारण थोड़ा अतिरिक्त समय लग रहा है। हमारे मैकेनिक आपकी गाड़ी पर काम कर रहे हैं — काम पूरा होते ही आपको सूचित किया जाएगा।',
+    enableLiveAlertsBtn: 'लाइव अलर्ट चालू करें 🔔',
+    alertsEnabledLabel: 'लाइव अलर्ट चालू',
   },
   kn: {
     appName: 'Garage.co',
@@ -1462,6 +1606,54 @@ const dictionaries: Record<LanguageCode, TranslationDictionary> = {
     confirmBookingOwnerBtn: 'ದೃಢೀಕರಿಸಿ',
     convertToJobCardBtn: 'ಜಾಬ್ ಕಾರ್ಡ್ ರಚಿಸಿ',
     noBookingsYet: 'ಇನ್ನೂ ಯಾವುದೇ ಆನ್‌ಲೈನ್ ಬುಕಿಂಗ್‌ಗಳು ಬಂದಿಲ್ಲ.',
+    navCollections: 'ಕಲೆಕ್ಷನ್',
+    collectionsTitle: 'ಕಲೆಕ್ಷನ್ ಮತ್ತು ಲಾಭ',
+    collectionsSubtitle: 'ಸಂಪೂರ್ಣ ಹಣಕಾಸು ಲೆಡ್ಜರ್, ವೆಚ್ಚಗಳು ಮತ್ತು ನಿವ್ವಳ ಲಾಭ (IST)',
+    filterToday: 'ಇಂದು',
+    filterThisWeek: 'ಈ ವಾರ',
+    filterThisMonth: 'ಈ ತಿಂಗಳು',
+    filterCustomRange: 'ಕಸ್ಟಮ್ ದಿನಾಂಕ',
+    totalCollectionLabel: 'ಒಟ್ಟು ಕಲೆಕ್ಷನ್',
+    totalExpensesLabel: 'ಒಟ್ಟು ವೆಚ್ಚ',
+    netRealProfitLabel: 'ನಿವ್ವಳ ನಿಜವಾದ ಲಾಭ',
+    pendingCustomerKhataLabel: 'ಬಾಕಿ ಗ್ರಾಹಕರ ಖಾತಾ',
+    pendingVendorKhataLabel: 'ಬಾಕಿ ವೆಂಡರ್ ಖಾತಾ',
+    revenueExclGstLabel: 'ಆದಾಯ (GST ಹೊರತುಪಡಿಸಿ)',
+    unifiedLedgerTitle: 'ಮನಿ ಲೆಡ್ಜರ್',
+    ledgerAll: 'ಎಲ್ಲಾ',
+    ledgerMoneyIn: 'ಒಳಬರುವಿಕೆ (In)',
+    ledgerMoneyOut: 'ಹೊರಹೋಗುವಿಕೆ (Out)',
+    exportCsvBtn: 'CSV ರಫ್ತು ಮಾಡಿ',
+    forgotPasswordLink: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರುವಿರಾ?',
+    forgotPasswordTitle: 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ',
+    forgotPasswordSubtitle:
+      'ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ, ನಾವು ಸುರಕ್ಷಿತ ಲಿಂಕ್ ಕಳುಹಿಸುತ್ತೇವೆ.',
+    sendResetLinkBtn: 'ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಿ',
+    sendingResetLink: 'ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
+    resetEmailSentTitle: 'ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ',
+    resetEmailSentDesc: 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ:',
+    resetPasswordTitle: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ',
+    resetPasswordSubtitle: 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
+    newPasswordLabel: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್',
+    updatePasswordBtn: 'ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಿ',
+    passwordUpdatedMsg: 'ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಲಾಗಿದೆ! ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯುತ್ತಿದೆ...',
+    resetLinkExpiredTitle: 'ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಅಮಾನ್ಯವಾಗಿದೆ',
+    resetLinkExpiredDesc:
+      'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ ಲಿಂಕ್ ವಿನಂತಿಸಿ.',
+    requestNewResetLink: 'ಹೊಸ ರೀಸೆಟ್ ಲಿಂಕ್ ಪಡೆಯಿರಿ',
+    servicePresetLabel: 'ಸರ್ವಿಸ್ ಪ್ಯಾಕೇಜ್ ಮತ್ತು ಅಂದಾಜು ಸಮಯ',
+    estDurationMinsLabel: 'ಅಂದಾಜು ಸಮಯ',
+    liveWorkTimerLabel: 'ಲೈವ್ ಕೆಲಸದ ಟೈಮರ್',
+    runningBehindLabel: 'ಸಮಯಕ್ಕಿಂತ ಸ್ವಲ್ಪ ವಿಳಂಬ',
+    estReadyIn: 'ಸಿದ್ಧವಾಗುವ ಸಮಯ',
+    delayedEtaTarget: 'ನವೀಕರಿಸಿದ ಸಮಯ:',
+    extendEta30Btn: '+30m / ವಿಳಂಬ ಗುರುತಿಸಿ',
+    workCompletedBanner: 'ಕೆಲಸ ಪೂರ್ಣಗೊಂಡಿದೆ — ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ!',
+    notifyCustomerWaBtn: 'WhatsApp ಮೂಲಕ ತಿಳಿಸಿ',
+    customerDelayMessage:
+      'ವರ್ಕ್‌ಶಾಪ್‌ನಲ್ಲಿನ ಅನಿರೀಕ್ಷಿತ ಪರಿಸ್ಥಿತಿಯಿಂದಾಗಿ ಸ್ವಲ್ಪ ವಿಳಂಬವಾಗುತ್ತಿದೆ. ನಮ್ಮ ತಂತ್ರಜ್ಞರು ನಿಮ್ಮ ವಾಹನದ ಮೇಲೆ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದಾರೆ — ಪೂರ್ಣಗೊಂಡ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸಲಾಗುವುದು.',
+    enableLiveAlertsBtn: 'ಲೈವ್ ಅಲರ್ಟ್ ಆನ್ ಮಾಡಿ 🔔',
+    alertsEnabledLabel: 'ಲೈವ್ ಅಲರ್ಟ್ ಸಕ್ರಿಯ',
   },
 };
 

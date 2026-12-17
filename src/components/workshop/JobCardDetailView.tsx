@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { useI18n } from '@/lib/i18n';
+import { formatIstTime } from '@/lib/service-presets';
 import type {
   Garage,
   InventoryPartOption,
@@ -41,6 +42,7 @@ import {
 } from '@/lib/workshop';
 import { cn, formatINR } from '@/lib/utils';
 import { MediaGallery } from '@/components/workshop/MediaGallery';
+import { JobEtaTimerBar } from '@/components/workshop/JobEtaTimerBar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +68,11 @@ export function JobCardDetailView({
 }: JobCardDetailViewProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const siteOrigin = React.useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => ''
+  );
 
   const [jobOverride, setJobOverride] = React.useState<{
     base: JobCardWithDetails;
@@ -104,6 +111,7 @@ export function JobCardDetailView({
           `
           id, garage_id, vehicle_id, assigned_mechanic_id, status, odometer_reading,
           customer_complaints, intake_media_urls, mechanic_notes, completed_at, created_at,
+          service_preset, estimated_duration_mins, work_started_at, estimated_completion_at, is_delayed, delay_notified_at,
           vehicle:vehicles(
             id, reg_number, type, brand_model, insurance_expiry, puc_expiry,
             customer:customers(id, name, phone)
@@ -146,6 +154,12 @@ export function JobCardDetailView({
           mechanic_notes: row.mechanic_notes,
           completed_at: row.completed_at,
           created_at: row.created_at,
+          service_preset: row.service_preset,
+          estimated_duration_mins: row.estimated_duration_mins,
+          work_started_at: row.work_started_at,
+          estimated_completion_at: row.estimated_completion_at,
+          is_delayed: Boolean(row.is_delayed),
+          delay_notified_at: row.delay_notified_at,
           vehicle: v
             ? {
                 id: v.id,
@@ -234,6 +248,13 @@ export function JobCardDetailView({
       }
 
       await reloadDetail();
+      if (nextStatus === 'in_progress' || nextStatus === 'ready') {
+        void fetch('/api/notifications/job-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jobCardId: job.id, event: nextStatus }),
+        }).catch(() => {});
+      }
       router.refresh();
     } finally {
       setBusyAction(false);
@@ -531,7 +552,7 @@ export function JobCardDetailView({
             </select>
           </div>
 
-          {existingInvoiceId ? (
+            {existingInvoiceId ? (
             <Link href={`/dashboard/billing/${existingInvoiceId}`}>
               <Button type="button" variant="outline" className="h-10">
                 <Receipt className="h-4 w-4 text-emerald-600" />
@@ -546,8 +567,44 @@ export function JobCardDetailView({
               </Button>
             </Link>
           )}
+
+          {job.vehicle?.customer?.phone &&
+            (job.status === 'in_progress' || job.status === 'ready') && (
+              <a
+                href={`https://wa.me/${cleanIndianPhoneForWhatsApp(
+                  job.vehicle.customer.phone
+                )}?text=${encodeURIComponent(
+                  job.status === 'ready'
+                    ? `Hi ${job.vehicle.customer.name}, great news! Your ${job.vehicle.brand_model} (${job.vehicle.reg_number}) service at ${garage.name} is COMPLETED and READY FOR PICKUP. Track status: ${siteOrigin}/${garage.slug}`
+                    : `Hi ${job.vehicle.customer.name}, work has started on your ${job.vehicle.brand_model} (${job.vehicle.reg_number}) at ${garage.name}.${
+                        job.estimated_completion_at
+                          ? ` Estimated ready by ~${formatIstTime(
+                              job.estimated_completion_at
+                            )} IST.`
+                          : ''
+                      } Live tracker: ${siteOrigin}/${garage.slug}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button type="button" variant="outline" className="h-10">
+                  <MessageCircle className="h-4 w-4 text-emerald-600" />
+                  <span>{t.notifyCustomerWaBtn}</span>
+                </Button>
+              </a>
+            )}
         </div>
       </div>
+
+      <JobEtaTimerBar
+        jobId={job.id}
+        status={job.status}
+        servicePreset={job.service_preset}
+        estimatedDurationMins={job.estimated_duration_mins}
+        estimatedCompletionAt={job.estimated_completion_at}
+        isDelayed={job.is_delayed}
+        onEtaExtended={() => void reloadDetail()}
+      />
 
       {errorMsg && (
         <div

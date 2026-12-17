@@ -109,6 +109,46 @@ export interface JobCardRecord {
   mechanic_notes: string | null;
   completed_at: string | null;
   created_at: string;
+  service_preset?: string | null;
+  estimated_duration_mins?: number | null;
+  work_started_at?: string | null;
+  estimated_completion_at?: string | null;
+  is_delayed?: boolean;
+  delay_notified_at?: string | null;
+}
+
+export interface CollectionsLedgerEntry {
+  id: string;
+  date_ist: string;
+  type:
+    | 'invoice'
+    | 'khata_payment'
+    | 'parts_cost'
+    | 'petty_expense'
+    | 'sublet_cost'
+    | 'mechanic_payout';
+  category: string;
+  description: string;
+  payment_mode: string;
+  amount: number;
+  direction: 'in' | 'out';
+}
+
+export interface CollectionsReport {
+  total_collection: number;
+  cash_collection: number;
+  upi_collection: number;
+  card_collection: number;
+  revenue_excl_gst: number;
+  parts_buying_cost: number;
+  petty_expenses_total: number;
+  sublet_vendor_cost: number;
+  mechanic_payouts_total: number;
+  total_expenses: number;
+  net_real_profit: number;
+  pending_receivables: number;
+  pending_payables: number;
+  ledger: CollectionsLedgerEntry[];
 }
 
 export interface JobCardWithDetails extends JobCardRecord {

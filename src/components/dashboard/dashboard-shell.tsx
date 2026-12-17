@@ -14,6 +14,7 @@ import {
   Grid,
   History,
   Home,
+  IndianRupee,
   Package,
   Percent,
   Plus,
@@ -79,6 +80,15 @@ export function DashboardShell({
     { href: '/dashboard/billing', label: t.navBilling, icon: Receipt },
     { href: '/dashboard/warehouse', label: t.navWarehouse, icon: Package },
     { href: '/dashboard/customers', label: t.navCustomers, icon: Users },
+    ...(isOwner
+      ? [
+          {
+            href: '/dashboard/collections',
+            label: t.navCollections,
+            icon: IndianRupee,
+          },
+        ]
+      : []),
   ];
 
   const isActivePath = (href: string, exact?: boolean) => {
@@ -313,7 +323,12 @@ export function DashboardShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md md:hidden print:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid h-16 grid-cols-5 items-center">
+        <div
+          className={cn(
+            'grid h-16 items-center',
+            isOwner ? 'grid-cols-6' : 'grid-cols-5'
+          )}
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActivePath(item.href, item.exact);
@@ -322,14 +337,16 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors',
+                  'flex h-full flex-col items-center justify-center gap-1 px-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors',
                   active
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Icon className={cn('h-5 w-5', active && 'stroke-[2.5]')} />
-                <span className="truncate max-w-[64px]">{item.label}</span>
+                <Icon className={cn('h-4 w-4 sm:h-5 sm:w-5', active && 'stroke-[2.5]')} />
+                <span className="truncate max-w-[58px] sm:max-w-[64px]">
+                  {item.label}
+                </span>
               </Link>
             );
           })}

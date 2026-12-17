@@ -35,6 +35,7 @@ import {
 } from '@/lib/workshop';
 import { useSpeechDictation } from '@/components/workshop/use-speech-dictation';
 import { MediaGallery } from '@/components/workshop/MediaGallery';
+import { JobEtaTimerBar } from '@/components/workshop/JobEtaTimerBar';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -54,6 +55,11 @@ export interface MechanicJobDetailData {
   intake_media_urls: string[];
   mechanic_notes: string | null;
   created_at: string;
+  service_preset?: string | null;
+  estimated_duration_mins?: number | null;
+  work_started_at?: string | null;
+  estimated_completion_at?: string | null;
+  is_delayed?: boolean;
   vehicle: {
     id: string;
     reg_number: string;
@@ -145,6 +151,7 @@ export function MechanicJobDetail({
         .select(
           `
           id, status, odometer_reading, customer_complaints, intake_media_urls, mechanic_notes, created_at,
+          service_preset, estimated_duration_mins, work_started_at, estimated_completion_at, is_delayed,
           vehicle:vehicles(id, reg_number, type, brand_model)
         `
         )
@@ -172,6 +179,11 @@ export function MechanicJobDetail({
           intake_media_urls: row.intake_media_urls ?? [],
           mechanic_notes: row.mechanic_notes,
           created_at: row.created_at,
+          service_preset: row.service_preset,
+          estimated_duration_mins: row.estimated_duration_mins,
+          work_started_at: row.work_started_at,
+          estimated_completion_at: row.estimated_completion_at,
+          is_delayed: Boolean(row.is_delayed),
           vehicle: v
             ? {
                 id: v.id,
@@ -246,6 +258,11 @@ export function MechanicJobDetail({
 
       setSuccessMsg(t.saved);
       await reloadJob();
+      void fetch('/api/notifications/job-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobCardId: job.id, event: nextStatus }),
+      }).catch(() => {});
       router.refresh();
     } finally {
       setBusy(false);
@@ -419,6 +436,17 @@ export function MechanicJobDetail({
             <span>{successMsg}</span>
           </div>
         )}
+
+        {/* Live Countdown & Delay ETA Bar (Zero prices) */}
+        <JobEtaTimerBar
+          jobId={job.id}
+          status={job.status}
+          servicePreset={job.service_preset}
+          estimatedDurationMins={job.estimated_duration_mins}
+          estimatedCompletionAt={job.estimated_completion_at}
+          isDelayed={job.is_delayed}
+          onEtaExtended={() => void reloadJob()}
+        />
 
         {/* Big Thumb-Friendly Action Buttons */}
         {canStartWork && (
