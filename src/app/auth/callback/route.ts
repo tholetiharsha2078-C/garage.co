@@ -1,10 +1,14 @@
 import { createServerClient } from '@supabase/ssr';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
-function getSafeNextPath(rawNext: string | null): string {
+function getSafeNextPath(
+  rawNext: string | null,
+  fallback = '/dashboard'
+): string {
   if (!rawNext || !rawNext.startsWith('/') || rawNext.startsWith('//')) {
-    return '/dashboard';
+    return fallback;
   }
   return rawNext;
 }
@@ -12,9 +16,13 @@ function getSafeNextPath(rawNext: string | null): string {
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get('code');
-  const nextPath = getSafeNextPath(searchParams.get('next'));
+  const tokenHash = searchParams.get('token_hash');
+  const otpType = searchParams.get('type') as EmailOtpType | null;
+  const defaultNext = otpType === 'recovery' ? '/reset-password' : '/dashboard';
+  const nextPath = getSafeNextPath(searchParams.get('next'), defaultNext);
 
-  if (!code) {
+  if (!code && !(tokenHash && otpType)) {
+    console.error('[auth/callback] Missing code and token_hash parameters.');
     return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
   }
 
@@ -22,6 +30,7 @@ export async function GET(request: NextRequest) {
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('[auth/callback] Missing Supabase environment variables.');
     return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
   }
 
@@ -42,12 +51,32 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-  if (error) {
-    console.error('[auth/callback] Code exchange failed:', error.message);
-    return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      console.error(
+        '[auth/callback] Code exchange failed:',
+        error.message
+      );
+      return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
+    }
+    return redirectResponse;
   }
 
-  return redirectResponse;
+  if (tokenHash && otpType) {
+    const { error } = await supabase.auth.verifyOtp({
+      type: otpType,
+      token_hash: tokenHash,
+    });
+    if (error) {
+      console.error(
+        '[auth/callback] OTP verification failed:',
+        error.message
+      );
+      return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
+    }
+    return redirectResponse;
+  }
+
+  return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
 }

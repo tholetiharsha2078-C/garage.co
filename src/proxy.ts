@@ -15,7 +15,15 @@ function redirectWithCookies(
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith('/api/public') || pathname.startsWith('/api/cron')) {
+  if (
+    pathname.startsWith('/api/public') ||
+    pathname.startsWith('/api/cron') ||
+    pathname === '/forgot-password' ||
+    pathname.startsWith('/forgot-password/') ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/reset-password/') ||
+    pathname.startsWith('/auth/callback')
+  ) {
     return NextResponse.next({ request });
   }
 

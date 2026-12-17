@@ -52,20 +52,61 @@ export default function ResetPasswordPage() {
   React.useEffect(() => {
     let active = true;
     const supabase = createClient();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (
+        event === 'PASSWORD_RECOVERY' ||
+        event === 'SIGNED_IN' ||
+        (event === 'INITIAL_SESSION' && session)
+      ) {
+        setHasValidSession(true);
+        setCheckingSession(false);
+      }
+    });
+
+    const hashLooksLikeRecovery =
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('access_token=') ||
+        window.location.hash.includes('type=recovery'));
+
+    let fallbackTimer: number | null = null;
+
     supabase.auth
-      .getUser()
+      .getSession()
       .then(({ data }) => {
         if (!active) return;
-        setHasValidSession(Boolean(data.user));
-        setCheckingSession(false);
+        if (data.session) {
+          setHasValidSession(true);
+          setCheckingSession(false);
+        } else if (hashLooksLikeRecovery) {
+          fallbackTimer = window.setTimeout(() => {
+            if (!active) return;
+            supabase.auth.getSession().then(({ data: retryData }) => {
+              if (!active) return;
+              setHasValidSession(Boolean(retryData.session));
+              setCheckingSession(false);
+            });
+          }, 1200);
+        } else {
+          setHasValidSession(false);
+          setCheckingSession(false);
+        }
       })
       .catch(() => {
         if (!active) return;
         setHasValidSession(false);
         setCheckingSession(false);
       });
+
     return () => {
       active = false;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
+      subscription.unsubscribe();
     };
   }, []);
 
